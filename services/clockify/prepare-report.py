@@ -33,7 +33,7 @@ now = datetime.now(TIMEZONE)
 current_day = now.day
 
 if current_day < 15:
-    first_of_month = now.replace(day=1)
+    first_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     end_dt = first_of_month - timedelta(seconds=1)
     start_dt = (first_of_month - timedelta(days=1)).replace(
         day=1, hour=0, minute=0, second=0, microsecond=0

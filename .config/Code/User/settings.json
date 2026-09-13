@@ -89,6 +89,7 @@
     "workbench.editor.enablePreviewFromQuickOpen": false,
     "workbench.list.smoothScrolling": true,
     "workbench.settings.applyToAllProfiles": [],
+    "workbench.startupEditor": "none",
     "workbench.tree.renderIndentGuides": "none",
     "zenMode.hideStatusBar": false,
     "window.autoDetectColorScheme": true,

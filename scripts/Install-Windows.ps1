@@ -319,13 +319,18 @@ function Set-SecurityBaseline() {
     }
 
     $psLogPaths = @(
-        "HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell",
-        "HKLM\SOFTWARE\Policies\Microsoft\PowerShellCore"
+        "HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell",
+        "HKLM:\SOFTWARE\Policies\Microsoft\PowerShellCore"
     )
     foreach ($base in $psLogPaths) {
-        REG ADD "$base\ScriptBlockLogging" /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f
-        REG ADD "$base\ModuleLogging" /v EnableModuleLogging /t REG_DWORD /d 1 /f
-        REG ADD "$base\ModuleLogging\ModuleNames" /v "*" /t REG_SZ /d "*" /f
+        $scriptBlockLogging = "$base\ScriptBlockLogging"
+        $moduleLogging = "$base\ModuleLogging"
+        $null = New-Item -Path $scriptBlockLogging -Force
+        $null = New-Item -Path $moduleLogging -Force
+        Set-ItemProperty -Path $scriptBlockLogging `
+            -Name EnableScriptBlockLogging -Value 0 -Type DWord
+        Set-ItemProperty -Path $moduleLogging `
+            -Name EnableModuleLogging -Value 0 -Type DWord
     }
 }
 
@@ -521,6 +526,9 @@ function Set-EdgeSettings() {
     $edgePol = "HKLM:\SOFTWARE\Policies\Microsoft\Edge"
 
     $null = New-Item -Path $edgePol -Force -ErrorAction SilentlyContinue
+
+    Set-ItemProperty -Path $edgePol -Name EnhanceSecurityMode -Value 1 -Type DWord -Force
+
     Set-ItemProperty -Path $edgePol -Name RestoreOnStartup -Value 4 -Type DWord -Force
     REG ADD "HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge" /V HomepageLocation /T REG_SZ /D "about:blank" /F
     reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v RestoreOnStartupURLs /t REG_MULTI_SZ /d "about:blank" /f
@@ -586,12 +594,13 @@ function Set-ExplorerSettings() {
     REG ADD "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /V ShowInfoTip /T REG_dWORD /D 0 /F
     REG ADD "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /V ShowSyncProviderNotifications /T REG_dWORD /D 0 /F
     REG ADD "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /V "UseCompactMode" /T REG_DWORD /D "1" /F
+    REG ADD "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /V MultiTaskingAltTabFilter /T REG_DWORD /D 3 /F
     REG ADD "HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32" /VE /F
     if ($IsAdmin) {
         REG ADD "HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer" /V DisableSearchBoxSuggestions /T REG_dWORD /D 1 /F
         $null = New-Item -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked" -Force
         Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked" -Name "{6767B3BC-8FF7-11EC-B909-0242AC120002}" -Value "" -Type String -Force
-        REG ADD "HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Explorer" /v MultiTaskingAltTabFilter /t REG_DWORD /d 3 /f
+        Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer" -Name MultiTaskingAltTabFilter -ErrorAction SilentlyContinue
         Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked" -Name "{E2BF9676-5F8F-435C-97EB-11607A5BEDF7}" -Value "" -Type String -Force
         REG ADD "HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer" /V HideRecentlyAddedApps /T REG_dWORD /D 1 /F
     }
@@ -608,6 +617,7 @@ function Set-TaskbarSettings() {
     if (-not $CanEditRegistry) { return }
     $advanced = "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"
     $personalize = "HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+    $taskbarStatePath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3"
     REG ADD $advanced /V TaskbarDa /T REG_DWORD /D 0 /F
     REG ADD $advanced /V TaskbarMn /T REG_DWORD /D 0 /F
     REG ADD $advanced /V ShowTaskViewButton /T REG_DWORD /D 1 /F
@@ -617,6 +627,15 @@ function Set-TaskbarSettings() {
     REG ADD $advanced /V Start_AccountNotifications /T REG_DWORD /D 0 /F
     REG ADD $personalize /V EnableTransparency /T REG_DWORD /D 1 /F
     REG ADD "HKCU\Software\Microsoft\Windows\CurrentVersion\Search" /V SearchboxTaskbarMode /T REG_DWORD /D 0 /F
+
+    $taskbarState = Get-ItemPropertyValue -Path $taskbarStatePath -Name Settings -ErrorAction SilentlyContinue
+    if ($null -eq $taskbarState -or $taskbarState.Length -le 8) {
+        Write-Warning "Could not enable taskbar auto-hide because its Explorer state is unavailable."
+    } else {
+        $taskbarState[8] = 2
+        Set-ItemProperty -Path $taskbarStatePath -Name Settings -Value $taskbarState
+        Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    }
 }
 
 function Set-ThemeSettings() {

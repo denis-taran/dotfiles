@@ -4,7 +4,7 @@ set -euo pipefail
 BACKUP_DIR="${1:?Usage: db-cleanup.sh <backup-dir>}"
 
 current_month="$(date +'%Y-%m')"
-previous_month="$(date -d '1 month ago' +'%Y-%m')"
+previous_month="$(date -d "$current_month-01 1 month ago" +'%Y-%m')"
 
 shopt -s nullglob
 for file in "$BACKUP_DIR"/*.dump.age; do

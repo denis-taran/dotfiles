@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 die() {
     printf 'Error: %s\n' "$*" >&2
@@ -78,11 +79,15 @@ age -d -i <(printf '%s\n' "$agekey") -o "$tmpout" -- "$archive" ||
 
 if [[ "$kind" == "zip" ]]; then
     echo "Extracting to $dest ..."
-    mkdir -p "$dest"
+    [[ ! -e "$dest" || -d "$dest" ]] || die "Restore destination is not a directory: $dest"
+    install -d -m 0700 -- "$dest"
     unzip -q -o -d "$dest" "$tmpout"
+    chmod -R go-rwx -- "$dest"
 else
     echo "Writing dump to $dest ..."
+    [[ ! -e "$dest" || -f "$dest" ]] || die "Restore destination is not a file: $dest"
     mv -- "$tmpout" "$dest"
+    chmod 0600 -- "$dest"
 fi
 
 echo "Done: $dest"
