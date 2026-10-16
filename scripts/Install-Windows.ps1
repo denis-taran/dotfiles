@@ -198,6 +198,9 @@ function Install-Apps() {
         Write-Host "install '$appId'"
         & winget @installArgs
     }
+
+    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
+        [Environment]::GetEnvironmentVariable('Path', 'User')
 }
 
 function Uninstall-Preinstalled-Apps() {
@@ -690,6 +693,21 @@ function Register-NugetSource() {
     dotnet nuget add source "https://api.nuget.org/v3/index.json" -n "nuget.org"
 }
 
+function Install-DotnetTools() {
+    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue))
+    {
+        return
+    }
+
+    $tools = & dotnet tool list --global
+
+    if ($tools | Select-String -Pattern '^\s*jetbrains\.resharper\.globaltools\s') {
+        return
+    }
+
+    & dotnet tool install -g JetBrains.ReSharper.GlobalTools
+}
+
 function Set-LockScreenSettings() {
     if (-not $CanEditRegistry) { return }
     Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager" -Name "RotatingLockScreenEnabled" -Value 0 -Type DWord
@@ -913,6 +931,7 @@ Set-ThemeSettings
 Set-NotificationSettings
 Set-UIAnimations
 Register-NugetSource
+if (-not $IsWorkMachine) { Install-DotnetTools }
 Set-LockScreenSettings
 Disable-ContentDelivery
 Set-PowerShellProfile

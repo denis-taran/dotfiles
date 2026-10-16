@@ -772,6 +772,13 @@ UNIT
     sudo -u "$USERNAME" -H kubectl config use-context kind-kind
 fi
 
+if command -v dotnet >/dev/null 2>&1; then
+    _dotnet_tools=$(run_as_user dotnet tool list --global)
+    if ! grep -qi '^jetbrains\.resharper\.globaltools[[:space:]]' <<<"$_dotnet_tools"; then
+        run_as_user dotnet tool install -g JetBrains.ReSharper.GlobalTools
+    fi
+fi
+
 _private_installer="$HOMEDIR/Code/private-configuration/scripts/install-linux.sh"
 if [[ -x "$_private_installer" ]]; then
     echo "Installing private configuration."
