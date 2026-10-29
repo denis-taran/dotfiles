@@ -33,7 +33,7 @@ readonly _SUPPORTED_HC_CODENAMES="noble resolute"
 readonly _MICROSOFT_GPG_FP="BC528686B50D79E339D3721CEB3E94ADBE1229CF"
 readonly _MICROSOFT_2025_GPG_FP="AA86F75E427A19DD33346403EE4D7792F748182B"
 readonly _HELM_GPG_FP="DDF78C3E6EBB2D2CC223C95C62BA89D07698DBC6"
-readonly _TERRAFORM_GPG_FP="798AEC654E5C15428C8E42EEAA16FCBCA621E701"
+readonly _TERRAFORM_GPG_FP="D55C0D1AC78A8D8126CB631CFC9CA96ACA026560"
 readonly _1PASSWORD_GPG_FP="3FEF9748469ADBE15DA7CA80AC2D62742012EA22"
 readonly _AWS_CLI_GPG_FP="FB5DB77FD5C118B80511ADA8A6310ACC4672475C"
 readonly _GOOGLE_GPG_FP="EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
@@ -632,8 +632,7 @@ if $_is_ubuntu && $_is_root; then
     _hc_codename=$(apt_key "https://apt.releases.hashicorp.com/gpg" \
         "/usr/share/keyrings/hashicorp-archive-keyring.gpg" \
         "$_SUPPORTED_HC_CODENAMES" "$_TERRAFORM_GPG_FP")
-    # terraform is only in the test channel on recent ubuntu
-    printf 'deb [arch=%s signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com %s test\n' \
+    printf 'deb [arch=%s signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com %s main\n' \
         "$_arch" "$_hc_codename" >/etc/apt/sources.list.d/hashicorp.list
 
     apt_key "https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key" \
