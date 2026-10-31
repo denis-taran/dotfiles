@@ -44,6 +44,8 @@
     "editor.smoothScrolling": true,
     "editor.stickyScroll.enabled": true,
     "explorer.compactFolders": true,
+    "extensions.autoUpdate": "off",
+    "extensions.autoUpdateDelay": 480,
     "extensions.ignoreRecommendations": true,
     "files.exclude": {
         "**/.DS_Store": true,

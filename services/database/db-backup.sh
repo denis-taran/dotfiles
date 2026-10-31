@@ -3,6 +3,7 @@ set -euo pipefail
 
 umask 077
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CRED_DIR="$CREDENTIALS_DIRECTORY"
 DB_HOST="$(<"$CRED_DIR/db-host")"
 DB_PORT="$(<"$CRED_DIR/db-port")"
@@ -24,7 +25,7 @@ cat "$CRED_DIR/db-pgpass" >"$PGPASS_FILE"
 
 PGPASSFILE="$PGPASS_FILE" \
     PGSSLMODE=verify-full \
-    PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt \
+    PGSSLROOTCERT="$SCRIPT_DIR/rds-us-east-1-bundle.pem" \
     pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" \
     -d "$DB_NAME" -F c -b |
     age -r "$ENCRYPTION_PUB_KEY" -o "$TMP_FILE"
@@ -38,5 +39,4 @@ rm -f -- "$ARCHIVE.par2"
 mv -- "$ARCHIVE".vol*.par2 "$ARCHIVE.par2"
 echo "Recovery data saved to $ARCHIVE.par2"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 "$SCRIPT_DIR/db-cleanup.sh" "$BACKUP_DIR"

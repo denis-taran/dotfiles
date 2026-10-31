@@ -42,5 +42,5 @@ sudo rm -f -- "$CRED_DIR/db-password"
 echo "Enter backup encryption key:"
 store_encryption_pub_key db-encryption-pub-key
 
-install_payload "$SCRIPT_DIR/db-backup.sh" "$SCRIPT_DIR/db-cleanup.sh"
+install_payload "$SCRIPT_DIR/db-backup.sh" "$SCRIPT_DIR/db-cleanup.sh" "$SCRIPT_DIR/rds-us-east-1-bundle.pem"
 install_units "$SCRIPT_DIR" db-backup

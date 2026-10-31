@@ -73,7 +73,7 @@ install_payload() {
     local file mode
     for file in "$@"; do
         case "$file" in
-        *.py) mode=0644 ;;
+        *.py | *.pem) mode=0644 ;;
         *) mode=0755 ;;
         esac
         sudo install -o root -g root -m "$mode" "$file" "$LIBEXEC_DIR/"
