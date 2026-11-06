@@ -9,7 +9,7 @@ readonly _KUBECTL_VERSION="v1.35.6"
 readonly _YQ_VERSION="v4.53.2"
 readonly _ANSIBLE_VERSION="13.6.0"
 readonly _DOTNET_SDK_VERSION="10.0"
-readonly _NODE_MAJOR="24"
+readonly _NODE_MAJOR="26"
 
 declare -Ar _KIND_SHA256=(
     [amd64]="eb244cbafcc157dff60cf68693c14c9a75c4e6e6fedaf9cd71c58117cb93e3fa"
