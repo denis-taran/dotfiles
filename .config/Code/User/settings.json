@@ -69,6 +69,7 @@
     "git.confirmSync": false,
     "git.enableSmartCommit": true,
     "git.pruneOnFetch": true,
+    "chat.permissions.default": "autopilot",
     "github.copilot.enable": {
         "*": false
     },
