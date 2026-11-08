@@ -1,0 +1,14 @@
+[Unit]
+Description=Record a failure alerts for %i
+
+[Service]
+Type=oneshot
+User=@TARGET_USER@
+Environment="XDG_STATE_HOME=@TARGET_HOME@/.local/state"
+ExecStart=/usr/local/libexec/dotfiles/service-alerts record %i
+TimeoutStartSec=30s
+
+
+BindPaths="@TARGET_HOME@/.local/state/dotfiles"
+ReadWritePaths="@TARGET_HOME@/.local/state/dotfiles"
+RestrictAddressFamilies=AF_UNIX

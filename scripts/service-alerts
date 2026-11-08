@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Keep systemd failure alerts until they are dismissed."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shlex
+import sys
+import tempfile
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+def inbox() -> Path:
+    state = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state"
+    return Path(state) / "dotfiles/notifications"
+
+
+def record(unit: str) -> None:
+    directory = inbox()
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    result = os.environ.get("MONITOR_SERVICE_RESULT") or "failed"
+    code = os.environ.get("MONITOR_EXIT_CODE", "")
+    status = os.environ.get("MONITOR_EXIT_STATUS", "")
+    message = result
+    if status:
+        message += f" ({code or 'status'}: {status})"
+    alert = {
+        "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "unit": unit,
+        "message": message,
+    }
+
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=directory, prefix=".pending-", delete=False
+    ) as stream:
+        temporary = Path(stream.name)
+        try:
+            json.dump(alert, stream)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+            temporary.replace(directory / f"{uuid.uuid4().hex}.json")
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def pending() -> list[tuple[Path, dict, datetime]]:
+    alerts = []
+    for path in inbox().glob("*.json"):
+        try:
+            alert = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(alert, dict) or not all(
+                isinstance(alert.get(key), str)
+                for key in ("time", "unit", "message")
+            ):
+                raise ValueError("invalid alert fields")
+            timestamp = datetime.fromisoformat(alert["time"]).astimezone()
+            timestamp.timestamp()
+            alerts.append((path, alert, timestamp))
+        except FileNotFoundError:
+            continue
+        except (ValueError, OSError, OverflowError) as error:
+            print(printable(f"service-alerts: could not read {path}: {error}"), file=sys.stderr)
+    return sorted(alerts, key=lambda item: (
+        item[2].timestamp(), item[0].name,
+    ))
+
+
+def printable(value: str) -> str:
+    return "".join(char if char.isprintable() else "?" for char in value)
+
+
+def show(startup: bool) -> None:
+    alerts = pending()
+    if not alerts:
+        if not startup:
+            print("No pending service alerts.")
+        return
+
+    print(f"\nService failures: {len(alerts)} pending")
+    visible = alerts[-5:] if startup else alerts
+    for _, alert, timestamp in visible:
+        print(printable(
+            f"  [{timestamp:%Y-%m-%d %H:%M:%S %Z}] "
+            f"{alert['unit']}: {alert['message']}"
+        ))
+        command = shlex.join(["journalctl", "-u", alert["unit"], "-n", "50", "--no-pager"])
+        print(f"    Logs: {printable(command)}")
+    if len(visible) < len(alerts):
+        print("  Run 'service-alerts' to see all pending alerts.")
+    print("  Dismiss alerts after reviewing: service-alerts clear [UNIT]\n")
+
+
+def clear(unit: str | None) -> None:
+    if unit and not unit.endswith(".service"):
+        unit += ".service"
+    alerts = pending()
+    count = 0
+    for path, alert, _ in alerts:
+        if unit is None or alert["unit"] == unit:
+            try:
+                path.unlink()
+                count += 1
+            except FileNotFoundError:
+                continue
+    if count:
+        print(f"Dismissed {count} service alert(s).")
+    elif unit:
+        print(f"No pending alerts for {printable(unit)}.")
+    else:
+        print("No pending service alerts.")
+
+
+def main() -> None:
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--startup", action="store_true", help="show up alerts if there are any")
+    commands = parser.add_subparsers(dest="command")
+    recorder = commands.add_parser("record", help="record a failure (called by systemd)")
+    recorder.add_argument("unit")
+    clearer = commands.add_parser("clear", help="dismiss alerts after reviewing them")
+    clearer.add_argument("unit", nargs="?", help="only dismiss alerts for the service")
+    args = parser.parse_args()
+    try:
+        if args.command == "record":
+            record(args.unit)
+        elif args.command == "clear":
+            clear(args.unit)
+        else:
+            show(args.startup)
+    except OSError as error:
+        parser.exit(1, printable(f"service-alerts: {error}") + "\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -23,6 +23,12 @@ export XDG_STATE_HOME="$HOME/.local/state"
 
 [[ $- != *i* ]] && return
 
+if [[ -t 2 ]] &&
+    compgen -G "$XDG_STATE_HOME/dotfiles/notifications/*.json" >/dev/null &&
+    command -v service-alerts >/dev/null 2>&1; then
+    service-alerts --startup >&2 || true
+fi
+
 ###############################################################################
 # Common Aliases
 ###############################################################################

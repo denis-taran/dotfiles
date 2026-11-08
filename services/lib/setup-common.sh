@@ -108,13 +108,24 @@ render_service_unit() {
     cat "$LIB_DIR/sandbox.conf"
 }
 
+install_failure_notifications() {
+    sudo -u "$TARGET_USER" -H install -d -m 0700 \
+        "$TARGET_HOME/.local/state/dotfiles/notifications"
+    install_payload "$LIB_DIR/../../scripts/service-alerts"
+    render_service_unit "$LIB_DIR/../notifications/dotfiles-service-alert@.service.in" |
+        sudo tee "$UNIT_DIR/dotfiles-service-alert@.service" >/dev/null
+    sudo chmod 0644 "$UNIT_DIR/dotfiles-service-alert@.service"
+}
+
 # install_units <script-dir> <unit-base>  -- renders regular units and enables the timer
 install_units() {
     local script_dir="$1" base="$2"
 
+    install_failure_notifications
     render_service_unit "$script_dir/$base.service.in" |
         sudo tee "$UNIT_DIR/$base.service" >/dev/null
     sudo chmod 0644 "$UNIT_DIR/$base.service"
+    sudo rm -f -- "$UNIT_DIR/$base.service.d/50-failure-notification.conf"
     sudo install -o root -g root -m 0644 "$script_dir/$base.timer" \
         "$UNIT_DIR/$base.timer"
 

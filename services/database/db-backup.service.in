@@ -1,5 +1,6 @@
 [Unit]
 Description=Production database backup
+OnFailure=dotfiles-service-alert@%n.service
 After=network-online.target
 Wants=network-online.target
 
