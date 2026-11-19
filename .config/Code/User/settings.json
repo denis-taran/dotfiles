@@ -50,6 +50,10 @@
     "extensions.ignoreRecommendations": true,
     "files.exclude": {
         "**/.DS_Store": true,
+        "**/.env": true,
+        "**/.playwright": true,
+        "**/.playwright-cli": true,
+        "**/.terraform": true,
         "**/__pycache__": true,
         "**/dotnet": true,
         "**/artifacts": true
