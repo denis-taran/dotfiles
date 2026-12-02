@@ -8,7 +8,7 @@ readonly _KIND_VERSION="v0.31.0"
 readonly _KUBECTL_VERSION="v1.35.6"
 readonly _YQ_VERSION="v4.53.2"
 readonly _ANSIBLE_VERSION="13.6.0"
-readonly _DOTNET_SDK_VERSION="10.0"
+readonly _DOTNET_SDK_VERSION="11.0"
 readonly _NODE_MAJOR="26"
 
 declare -Ar _KIND_SHA256=(
@@ -31,7 +31,7 @@ readonly _SUPPORTED_HC_CODENAMES="noble resolute"
 
 # GPG fingerprints for APT repo signing keys
 readonly _MICROSOFT_GPG_FP="BC528686B50D79E339D3721CEB3E94ADBE1229CF"
-readonly _MICROSOFT_2025_GPG_FP="AA86F75E427A19DD33346403EE4D7792F748182B"
+readonly _DOTNET_BACKPORTS_GPG_FP="45A3F127159BE9E5017811C62125B164E8E5D3FA"
 readonly _HELM_GPG_FP="DDF78C3E6EBB2D2CC223C95C62BA89D07698DBC6"
 readonly _TERRAFORM_GPG_FP="D55C0D1AC78A8D8126CB631CFC9CA96ACA026560"
 readonly _1PASSWORD_GPG_FP="3FEF9748469ADBE15DA7CA80AC2D62742012EA22"
@@ -617,12 +617,12 @@ if $_is_ubuntu && $_is_root; then
     printf 'deb [arch=%s signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/azure-cli/ %s main\n' \
         "$_arch" "${_codename/resolute/noble}" >/etc/apt/sources.list.d/azure-cli.list
 
-    # dotnet uses a separate 2025 MS key
-    apt_key "https://packages.microsoft.com/keys/microsoft-2025.asc" \
-        "/etc/apt/keyrings/microsoft-2025.gpg" \
-        "" "$_MICROSOFT_2025_GPG_FP" >/dev/null
-    printf 'deb [arch=%s signed-by=/etc/apt/keyrings/microsoft-2025.gpg] https://packages.microsoft.com/ubuntu/%s/prod %s main\n' \
-        "$_arch" "$VERSION_ID" "$_codename" >/etc/apt/sources.list.d/dotnet.list
+    # Ubuntu archive only ships the .NET version current at release; newer ones come from Canonical's backports PPA
+    apt_key "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x${_DOTNET_BACKPORTS_GPG_FP}" \
+        "/etc/apt/keyrings/dotnet-backports.gpg" \
+        "" "$_DOTNET_BACKPORTS_GPG_FP"
+    printf 'deb [arch=%s signed-by=/etc/apt/keyrings/dotnet-backports.gpg] https://ppa.launchpadcontent.net/dotnet/backports/ubuntu %s main\n' \
+        "$_arch" "$VERSION_CODENAME" >/etc/apt/sources.list.d/dotnet-backports.list
 
     apt_key "https://packages.buildkite.com/helm-linux/helm-debian/gpgkey" "/usr/share/keyrings/helm.gpg" \
         "" "$_HELM_GPG_FP"
