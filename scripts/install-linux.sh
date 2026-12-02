@@ -267,8 +267,6 @@ if $_is_ubuntu && $_is_root; then
     locale-gen en_US.UTF-8
     update-locale LANG=en_US.UTF-8
 
-    sudo -u "$USERNAME" -H git lfs install
-
     # pipx becuase the ansible PPA is perpetually broken on new ubuntu releases
     if sudo -u "$USERNAME" -H bash -c 'pipx list --json 2>/dev/null | jq -e ".venvs | has(\"ansible\")" >/dev/null'; then
         echo "ansible already installed via pipx. Skipping."
@@ -699,7 +697,7 @@ ExecStart=/bin/mount --make-rshared /
 [Install]
 WantedBy=local-fs.target
 UNIT
-        systemctl enable wsl-rshared.service
+        systemctl enable --now wsl-rshared.service
     fi
 
     # runs kind as regular user with rootless podman
