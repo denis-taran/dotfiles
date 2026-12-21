@@ -580,6 +580,12 @@ function Disable-Copilot() {
 
 function Set-RegionalFormat() {
     if (-not $CanEditRegistry) { return }
+
+    # prevent language settings sync from changing day of week
+    if (-not (Get-WinCultureFromLanguageListOptOut)) {
+        Set-WinCultureFromLanguageListOptOut -OptOut $true
+    }
+
     Set-ItemProperty -Path "HKCU:\Control Panel\International" -Name sShortTime -Value HH:mm
     Set-ItemProperty -Path "HKCU:\Control Panel\International" -Name sTimeFormat -Value HH:mm:ss
     Set-ItemProperty -Path "HKCU:\Control Panel\International" -Name sShortDate -Value yyyy-MM-dd
