@@ -781,10 +781,6 @@ function Enable-Virtualization() {
         & dism.exe /Online /Enable-Feature `
             /FeatureName:VirtualMachinePlatform /All /NoRestart `
             /Quiet | Out-Null
-
-        & dism.exe /Online /Enable-Feature `
-            /FeatureName:Microsoft-Hyper-V /All /NoRestart `
-            /Quiet | Out-Null
     }
 }
 
