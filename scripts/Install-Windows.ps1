@@ -416,9 +416,17 @@ function Block-Mshta() {
 function Set-FirewallHardening() {
     Disable-NetFirewallRule -DisplayGroup 'Cast to Device functionality' -ErrorAction SilentlyContinue
 
-    Get-NetFirewallRule -Direction Inbound -Action Allow -ErrorAction SilentlyContinue |
-        Where-Object { $_.DisplayName -match 'Brother|iPrint|iPS Monitor' } |
-        Set-NetFirewallRule -Profile Any -RemoteAddress LocalSubnet
+    # block incoming connections from brother printer
+    $brotherRules = @(
+        @{ Name = 'dotfiles-block-brother-udp'; Protocol = 'UDP'; LocalPort = 54925, 54929, 54955 }
+        @{ Name = 'dotfiles-block-brother-tcp'; Protocol = 'TCP'; LocalPort = 54950 }
+        @{ Name = 'dotfiles-block-brother-notice'; Program = "${env:ProgramFiles(x86)}\Browny02\Brother\BrPrintFinishNotice\BrPrintFinishNotice.exe" }
+    )
+    foreach ($brotherRule in $brotherRules) {
+        Remove-NetFirewallRule -Name $brotherRule.Name -ErrorAction SilentlyContinue
+        New-NetFirewallRule @brotherRule -DisplayName $brotherRule.Name `
+            -Direction Inbound -Action Block -Profile Any | Out-Null
+    }
 
     $mounted = (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue).Name
     foreach ($rule in Get-NetFirewallRule -Direction Inbound -Action Allow -ErrorAction SilentlyContinue) {
