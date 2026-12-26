@@ -329,14 +329,8 @@ function Set-SecurityBaseline() {
         "HKLM:\SOFTWARE\Policies\Microsoft\PowerShellCore"
     )
     foreach ($base in $psLogPaths) {
-        $scriptBlockLogging = "$base\ScriptBlockLogging"
-        $moduleLogging = "$base\ModuleLogging"
-        $null = New-Item -Path $scriptBlockLogging -Force
-        $null = New-Item -Path $moduleLogging -Force
-        Set-ItemProperty -Path $scriptBlockLogging `
-            -Name EnableScriptBlockLogging -Value 0 -Type DWord
-        Set-ItemProperty -Path $moduleLogging `
-            -Name EnableModuleLogging -Value 0 -Type DWord
+        Remove-ItemProperty -Path "$base\ScriptBlockLogging" -Name EnableScriptBlockLogging -ErrorAction SilentlyContinue
+        Remove-ItemProperty -Path "$base\ModuleLogging" -Name EnableModuleLogging -ErrorAction SilentlyContinue
     }
 }
 
