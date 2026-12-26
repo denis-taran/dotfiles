@@ -680,6 +680,15 @@ if $_is_ubuntu && $_is_root; then
     echo "fs.inotify.max_user_instances=1024" >/etc/sysctl.d/99-inotify.conf
     sysctl -w fs.inotify.max_user_instances=1024
 
+    # unattended-upgrades
+    install -D -m 0755 "$SCRIPT_DIR/scripts/upgrade-runtimes" /usr/local/libexec/dotfiles/upgrade-runtimes
+    install -d -m 0755 /etc/systemd/system/apt-daily-upgrade.service.d
+    cat >/etc/systemd/system/apt-daily-upgrade.service.d/runtimes.conf <<'UNIT'
+[Service]
+ExecStartPost=/usr/local/libexec/dotfiles/upgrade-runtimes
+UNIT
+    systemctl daemon-reload
+
     if is_wsl; then
         systemctl mask tmp.mount
 

@@ -1,0 +1,21 @@
+#!/bin/bash
+# upgrade Node and .NET given their apt repo has had no new release for at least a week
+set -euo pipefail
+
+lists="/var/lib/apt/lists"
+cutoff="$(date -d '7 days ago' +%s)"
+
+upgrade_if_settled() {
+    local packages="$1" release="$2" published
+    published="$(sed -n 's/^Date: //p' "$release")"
+    if (($(date -d "$published" +%s) > cutoff));  then
+        echo "waiting, last release $published: $packages"
+        return
+    fi
+    DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a \
+        apt-get -o DPkg::Lock::Timeout=300 install -y --only-upgrade --no-remove "$packages"
+}
+
+upgrade_if_settled nodejs "$lists"/deb.nodesource.com_*_InRelease
+upgrade_if_settled '?upgradable?origin(LP-PPA-dotnet-backports)' \
+    "$lists"/ppa.launchpadcontent.net_dotnet_backports_*_InRelease
