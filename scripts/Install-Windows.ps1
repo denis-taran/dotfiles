@@ -181,8 +181,7 @@ function Install-Apps() {
         "Obsidian.Obsidian",
         "ONLYOFFICE.DesktopEditors",
         "Proton.ProtonDrive",
-        "Proton.ProtonVPN",
-        "Tailscale.Tailscale"
+        "Proton.ProtonVPN"
     )
 
     foreach ($appId in $applications) {
