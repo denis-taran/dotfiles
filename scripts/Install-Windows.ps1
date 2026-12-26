@@ -307,6 +307,9 @@ function Set-SecurityBaseline() {
     reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer" /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f
     REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v EnableLUA /t REG_DWORD /d 1 /f
     REG ADD "HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v PromptOnSecureDesktop /t REG_DWORD /d 1 /f
+    REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v ConsentPromptBehaviorAdmin /t REG_DWORD /d 2 /f
+    REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v InactivityTimeoutSecs /t REG_DWORD /d 900 /f
+    REG ADD "HKLM\SYSTEM\CurrentControlSet\Control\Remote Assistance" /v fAllowToGetHelp /t REG_DWORD /d 0 /f
 
     $netbiosFailures = @()
     Get-CimInstance Win32_NetworkAdapterConfiguration |
@@ -387,6 +390,12 @@ function Set-DefenderHardening() {
     } catch {
         Write-Warning "Failed to enable network protection: $($_.Exception.Message)"
     }
+
+    try {
+        Set-MpPreference -PUAProtection Enabled -ErrorAction Stop
+    } catch {
+        Write-Warning "Failed to enable PUA protection: $($_.Exception.Message)"
+    }
 }
 
 function Block-Mshta() {
@@ -415,6 +424,7 @@ function Block-Mshta() {
 
 function Set-FirewallHardening() {
     Disable-NetFirewallRule -DisplayGroup 'Cast to Device functionality' -ErrorAction SilentlyContinue
+    Disable-NetFirewallRule -DisplayGroup 'Remote Assistance' -ErrorAction SilentlyContinue
 
     # block incoming connections from brother printer
     $brotherRules = @(
