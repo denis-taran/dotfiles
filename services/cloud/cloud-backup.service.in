@@ -1,6 +1,5 @@
 [Unit]
 Description=Cloud storage (Proton) backup
-OnFailure=dotfiles-service-alert@%n.service
 
 [Service]
 Type=oneshot

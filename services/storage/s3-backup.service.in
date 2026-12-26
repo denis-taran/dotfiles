@@ -1,6 +1,5 @@
 [Unit]
 Description=Amazon S3 storage backup
-OnFailure=dotfiles-service-alert@%n.service
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=12h
@@ -9,7 +8,7 @@ StartLimitBurst=3
 [Service]
 Type=oneshot
 User=@TARGET_USER@
-# Retry transient network failures; alert only when all 3 attempts fail.
+# Retry transient network failures; give up after 3 attempts.
 Restart=on-failure
 RestartSec=15min
 RestartMode=direct
